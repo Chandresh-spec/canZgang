@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeleHealth Connect</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+
+</head>
+
+<body>
+    <div id="notification-toast" class="toast hidden"></div>
+
+    <header class="app-header">
+        <div class="logo">TeleHealth Connect</div>
+        <div id="user-info" class="hidden">
+            <span id="user-name-display"></span>
+            <button id="logout-btn" class="btn-outline">Logout</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Auth Section -->
+        <section id="auth-section" class="card fade-in stagger-1">
+            <div class="tabs">
+                <button class="tab active" onclick="switchAuth('login')" id="tab-login">Login</button>
+                <button class="tab" onclick="switchAuth('register')" id="tab-register">Create Account</button>
+            </div>
+
+            <form id="login-form" class="auth-form stagger-2">
+                <div style="position: relative;">
+                    <input type="text" id="login-username" placeholder="Username" required>
+                </div>
+                <div style="position: relative;">
+                    <input type="password" id="login-password" placeholder="Password" required>
+                </div>
+                <button type="submit" class="btn-primary" id="login-btn" style="margin-top: 10px;">Sign In ➔</button>
+            </form>
+
+            <form id="register-form" class="auth-form hidden stagger-2">
+                <input type="text" id="reg-username" placeholder="Username" required>
+                <input type="email" id="reg-email" placeholder="Email Address" required>
+                <input type="password" id="reg-password" placeholder="Password" required>
+                
+                <div style="margin-top: 5px;">
+                    <label style="font-size:0.85rem; color:var(--text-tertiary); margin-left:10px;">Select Role</label>
+                    <select id="reg-role" required style="margin-top: 5px;">
+                        <option value="patient">Patient</option>
+                        <option value="doctor">Medical Professional (Doctor)</option>
+                    </select>
+                </div>
+
+                <!-- Doctor Specific Fields -->
+                <div id="doctor-fields" class="hidden">
+                    <input type="text" id="reg-specialization" placeholder="Specialization (e.g. Cardiology)" style="margin-bottom: 1.25rem;">
+                    <input type="number" id="reg-experience" placeholder="Years of Experience">
+                </div>
+
+                <button type="submit" class="btn-primary" id="reg-btn" style="margin-top: 10px;">Create Account</button>
+            </form>
+        </section>
+
+        <!-- Patient Dashboard -->
+        <section id="patient-dashboard" class="hidden fade-in">
+            <div class="dashboard-header stagger-1">
+                <h2>Health Dashboard</h2>
+            </div>
+            
+            <div class="card stagger-2" style="margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3 style="margin: 0; display:flex; align-items:center; gap:8px;">
+                        <span style="font-size:1.3rem;">🏥</span> Offline Facility Locator
+                    </h3>
+                    <button class="btn-primary" onclick="findNearestHospital()" style="background: linear-gradient(135deg, #10b981, #059669); border: none;">
+                        Find Nearest Hospital
+                    </button>
+                </div>
+                <div id="hospital-result">
+                    <div class="item-subtitle" style="color: var(--text-secondary);">
+                        Find hospitals nearby without an internet connection using local IndexedDB data.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card stagger-3" style="margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3 style="margin: 0; display:flex; align-items:center; gap:8px;">
+                        <span style="font-size:1.3rem;">👨‍⚕️</span> Find Medical Professionals
+                    </h3>
+                    <button id="find-doctors-btn" class="btn-primary" style="background: linear-gradient(135deg, #3b82f6, #2563eb); border: none;">
+                        🔍 Find Nearby Doctors
+                    </button>
+                </div>
+                <div class="item-subtitle" style="color: var(--text-secondary);">
+                    Locate available specialists and general practitioners near your current location.
+                </div>
+            </div>
+
+            <!-- AI Assistant Card -->
+            <div class="card stagger-4" style="margin-bottom: 2rem; background: linear-gradient(135deg, rgba(109, 40, 217, 0.15), rgba(59, 130, 246, 0.1)); border: 1px solid rgba(109,40,217,0.3);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                    <h3 style="margin: 0; display:flex; align-items:center; gap:8px;">
+                        <span style="font-size:1.3rem;">🤖</span> AI Booking Assistant
+                        <span style="font-size: 0.7rem; background: linear-gradient(135deg,#7c3aed,#3b82f6); color:white; padding: 2px 8px; border-radius: 20px; font-weight: 600;">BETA</span>
+                    </h3>
+                    <button class="btn-primary" onclick="openAIChat()" style="background: linear-gradient(135deg, #7c3aed, #4f46e5); border: none;">
+                        💬 Chat with AI
+                    </button>
+                </div>
+                <div class="item-subtitle" style="color: var(--text-secondary);">
+                    Type natural language commands like <em>"Book the nearest doctor between 10 AM and 1 PM"</em> and the AI will handle everything automatically.
+                </div>
+            </div>
+
+            <div id="doctors-list" class="grid-container hidden"></div>
+
+            <div id="patient-consultations-list" class="list-container"></div>
+        </section>
+
+        <!-- Doctor Dashboard -->
+        <section id="doctor-dashboard" class="hidden fade-in">
+            <div class="dashboard-header stagger-1">
+                <h2>Professional Dashboard</h2>
+            </div>
+            
+            <div class="doctor-stats stagger-2" id="doctor-stats-container" style="margin-bottom: 2rem;"></div>
+
+            <h3 class="section-title stagger-3">Incoming Patient Requests</h3>
+            <div id="doctor-requests-list" class="list-container stagger-4"></div>
+
+            <h3 class="section-title stagger-5" style="margin-top: 3rem;">Upcoming Consultations</h3>
+            <div id="doctor-upcoming-sessions" class="list-container stagger-5"></div>
+        </section>
+
+        <!-- Video Call Modal -->
+        <div id="video-modal" class="modal hidden">
+            <div class="modal-content glass-effect">
+                <div class="modal-header">
+                    <h2>Live Consultation</h2>
+                    <span id="call-status">Connecting...</span>
+                </div>
+                <div class="video-grid">
+                    <div class="video-wrapper">
+                        <video id="remote-video" autoplay playsinline></video>
+                        <div class="video-label">Remote Patient/Doctor</div>
+                    </div>
+                    <div class="video-wrapper local">
+                        <video id="local-video" autoplay muted playsinline></video>
+                        <div class="video-label">You</div>
+                    </div>
+                </div>
+                <div class="controls">
+                    <button id="mute-btn" class="btn-secondary">🎙️ Mute</button>
+                    <button id="camera-btn" class="btn-secondary">📹 Camera Off</button>
+                    <button id="end-call-btn" class="btn-danger" style="box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);">End Call</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Incoming Call Modal -->
+        <div id="incoming-call-modal" class="modal hidden">
+            <div class="modal-content glass-effect" style="max-width: 420px; text-align: center; justify-content: center;">
+                <div class="modal-header" style="justify-content: center; border: none; padding-bottom: 0;">
+                    <h2>Incoming Call</h2>
+                </div>
+                <div style="margin: 10px 0 20px 0;">
+                    <p id="caller-name" style="font-size: 1.15rem; color: var(--text-secondary); margin-bottom: 2rem;">Doctor is calling...</p>
+                    <div class="controls" style="gap: 1.5rem;">
+                        <button id="accept-call-btn" class="btn-success">Accept</button>
+                        <button id="reject-call-btn" class="btn-danger">Reject</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Modal -->
+        <div id="chat-modal" class="modal hidden">
+            <div class="modal-content glass-effect chat-container">
+                <div class="modal-header chat-header">
+                    <div class="chat-header-info">
+                        <h2 id="chat-header-title">Chat</h2>
+                        <span id="chat-status" class="online-status"></span>
+                    </div>
+                    <div class="chat-actions">
+                        <!-- Only Doctors will see these buttons dynamically in app.js, or both can see if permitted -->
+                        <button class="icon-btn hidden" id="chat-audio-btn" title="Audio Call">📞</button>
+                        <button class="icon-btn hidden" id="chat-video-btn" title="Video Call">📹</button>
+                        <button class="btn-danger" onclick="closeChat()">Close</button>
+                    </div>
+                </div>
+                <div id="chat-messages" class="chat-messages-area">
+                    <!-- Messages go here -->
+                </div>
+                <div id="typing-indicator" class="typing-indicator hidden">
+                    <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                </div>
+                <form id="chat-form" class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="Type a message..." required autocomplete="off">
+                    <button type="submit" class="btn-primary">Send</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Reviews Modal -->
+        <div id="reviews-modal" class="modal hidden">
+            <div class="modal-content glass-effect reviews-container">
+                <div class="modal-header">
+                    <h2 id="reviews-doctor-name">Doctor Reviews</h2>
+                    <button class="btn-danger" onclick="closeReviews()">Close</button>
+                </div>
+
+                <!-- Submit Review Form (patients only) -->
+                <div id="review-form-section" class="review-form-section hidden">
+                    <h3 style="margin-bottom: 10px;">Leave a Review</h3>
+                    <div class="star-rating-input">
+                        <span class="star-btn" data-rating="1">★</span>
+                        <span class="star-btn" data-rating="2">★</span>
+                        <span class="star-btn" data-rating="3">★</span>
+                        <span class="star-btn" data-rating="4">★</span>
+                        <span class="star-btn" data-rating="5">★</span>
+                    </div>
+                    <textarea id="review-comment" placeholder="Write your feedback..." rows="3"></textarea>
+                    <button id="submit-review-btn" class="btn-primary" style="margin-top:10px;">Submit Review</button>
+                </div>
+
+                <!-- Reviews List -->
+                <div id="reviews-list" class="reviews-list">
+                    <div class="item-subtitle">Loading reviews...</div>
+                </div>
+            </div>
+        </div>
+
+
+    </main>
+
+    <!-- AI Chat Assistant Modal -->
+    <div id="ai-chat-modal" class="ai-chat-modal hidden" role="dialog" aria-label="AI Booking Assistant">
+        <div class="ai-chat-box">
+            <div class="ai-chat-header">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="font-size:1.4rem;">🤖</span>
+                    <div>
+                        <div style="font-weight:700; font-size:0.95rem;">AI Booking Assistant</div>
+                        <div style="font-size:0.7rem; opacity:0.6;">Powered by Gemini</div>
+                    </div>
+                </div>
+                <button class="btn-danger" onclick="closeAIChat()" style="padding: 6px 12px; font-size:0.8rem;">✕</button>
+            </div>
+            <div id="ai-chat-messages" class="ai-chat-messages">
+                <div class="ai-msg bot">
+                    <span>👋 Hello! I'm your AI health assistant. I can automatically book appointments with nearby doctors.<br><br>Try: <strong>"Book the nearest doctor for today at 2 PM"</strong></span>
+                </div>
+            </div>
+            <div class="ai-typing hidden" id="ai-typing">
+                <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            </div>
+            <div class="ai-chat-input-row">
+                <input type="text" id="ai-chat-input" placeholder='e.g. "Book a doctor at 3 PM today"' autocomplete="off" onkeydown="if(event.key==='Enter') sendAIMessage()">
+                <button class="btn-primary" onclick="sendAIMessage()" id="ai-send-btn" style="white-space:nowrap; background:linear-gradient(135deg,#7c3aed,#4f46e5);">Send 🚀</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="hospitals.js?v=4"></script>
+    <script src="app.js?v=13"></script>
+    <script src="ai_chat.js?v=1"></script>
+</body>
+</html>
